@@ -8,24 +8,27 @@ Desde la carpeta `MonitorTemperatura`:
 
 ```powershell
 cd "C:\Users\ESTUDIANTE\Desktop\sesion15_1.12.2026 hoy\MonitorTemperatura"
-python entrenar.py
-python monitor.py --pruebas
-start index.html
+python .\entrenar.py
+python .\monitor.py --pruebas
+Start-Process .\index.html
 ```
+
+En PowerShell, ejecuta los scripts con `python .\archivo.py`; no escribas solamente
+el nombre del archivo.
 
 ## Operaciones principales
 
 Entrenar y generar el modelo:
 
 ```powershell
-python entrenar.py
+python .\entrenar.py
 ```
 
 Mostrar una lectura en OpenCV:
 
 ```powershell
-python monitor.py --zona Almacenamiento --temperatura 24.9
-python monitor.py --zona Recepcion --temperatura 25.1
+python .\monitor.py --zona Almacenamiento --temperatura 24.9
+python .\monitor.py --zona Recepcion --temperatura 25.1
 ```
 
 El panel muestra la temperatura, zona, estado, puntaje del modelo, umbral y hora en
@@ -35,7 +38,7 @@ debe estar entre -50 y 100 C.
 Ejecutar las cinco pruebas requeridas:
 
 ```powershell
-python monitor.py --pruebas
+python .\monitor.py --pruebas
 ```
 
 El tablero web incorpora indicadores generales, estado por zona, gráfico de tendencia,
