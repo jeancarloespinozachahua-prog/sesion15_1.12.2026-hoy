@@ -1,0 +1,6 @@
+fecha_hora,zona,temperatura_c,estado
+"01/12/2026 18:10","Recepcion","23.0","NORMAL"
+"01/12/2026 18:11","Almacenamiento","24.9","NORMAL"
+"01/12/2026 18:12","Despacho","25.0","ALERTA"
+"01/12/2026 18:13","Recepcion","25.1","ALERTA"
+"01/12/2026 18:14","Almacenamiento","25.3","ALERTA"
