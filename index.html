@@ -175,6 +175,42 @@
     .alert-emoji { font-size: 22px; line-height: 1; }
     .alert-copy strong { display: block; font-size: 12px; }
     .alert-copy span { display: block; margin-top: 3px; color: #a64a56; font-size: 11px; }
+    .danger-dialog {
+      width: min(590px, calc(100vw - 28px)); max-width: none; max-height: calc(100vh - 28px);
+      overflow: auto; padding: 0; border: 0; border-radius: 20px; color: var(--text);
+      background: #fff; box-shadow: 0 28px 90px rgba(0,0,0,.4);
+    }
+    .danger-dialog::backdrop { background: rgba(42, 5, 12, .84); backdrop-filter: blur(5px); }
+    .danger-dialog-content { padding: clamp(22px, 5vw, 36px); text-align: center; }
+    .danger-heading { display: flex; align-items: center; justify-content: center; gap: 13px; }
+    .danger-icon {
+      display: grid; place-items: center; width: 58px; height: 58px; border-radius: 17px;
+      color: #fff; background: var(--red); font-size: 31px;
+      animation: dangerPulse 1.15s ease-in-out infinite;
+    }
+    .danger-kicker { margin: 0; color: var(--red); font-size: 11px; font-weight: 900; letter-spacing: 1.5px; }
+    .danger-heading small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .8px; }
+    .danger-dialog h2 { margin: 23px 0 8px; color: #991b2b; font-size: clamp(23px, 5vw, 34px); line-height: 1.1; }
+    .danger-description { margin: 0; color: #596579; font-size: 13px; line-height: 1.5; }
+    .danger-reading {
+      display: grid; gap: 7px; margin: 22px 0 15px; padding: 18px;
+      border: 1px solid #f3c7cd; border-radius: 13px; background: #fff3f4;
+    }
+    .danger-zone { color: #8e2433; font-size: 12px; font-weight: 800; letter-spacing: .5px; }
+    .danger-temperature { color: #b42335; font-size: clamp(42px, 9vw, 62px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .danger-limit { color: #7e3540; font-size: 12px; font-weight: 700; }
+    .danger-sound-status { min-height: 18px; margin: 0; color: #596579; font-size: 11px; }
+    .danger-simulation-note { margin: 15px 0 0; padding: 10px; border-radius: 9px; color: #6b5425; background: #fff8e7; font-size: 10px; line-height: 1.45; }
+    .danger-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin-top: 19px; }
+    .danger-silence { border: 1px solid #efb6be; color: #9c2637; background: #fff; }
+    .danger-close { min-width: 130px; }
+    @keyframes dangerPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(216,58,78,.32); }
+      50% { transform: scale(1.07); box-shadow: 0 0 0 9px rgba(216,58,78,0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .danger-icon { animation: none; }
+    }
 
     .summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 20px; }
     .summary-card {
@@ -484,6 +520,28 @@
         <button class="secondary" id="verAlertas">Ver alertas</button>
       </section>
 
+      <dialog class="danger-dialog" id="simulacroAlerta" aria-labelledby="tituloSimulacro" aria-describedby="detalleSimulacro">
+        <div class="danger-dialog-content">
+          <div class="danger-heading">
+            <span class="danger-icon" aria-hidden="true">🚨</span>
+            <div><p class="danger-kicker">SIMULACRO DE EMERGENCIA</p><small>ALERTA DE TEMPERATURA</small></div>
+          </div>
+          <h2 id="tituloSimulacro">¡PELIGRO! TEMPERATURA ALTA</h2>
+          <p class="danger-description" id="detalleSimulacro">La lectura superó el límite configurado.</p>
+          <div class="danger-reading">
+            <span class="danger-zone" id="zonaSimulacro"></span>
+            <strong class="danger-temperature" id="temperaturaSimulacro"></strong>
+            <span class="danger-limit" id="limiteSimulacro"></span>
+          </div>
+          <p class="danger-sound-status" id="estadoSonidoAlerta" role="status" aria-live="polite"></p>
+          <p class="danger-simulation-note">⚠️ Simulación académica, sin sensores físicos. La voz depende de las voces disponibles en el dispositivo.</p>
+          <div class="danger-actions">
+            <button class="secondary danger-silence" id="silenciarAlerta" type="button">🔇 Silenciar alarma</button>
+            <button class="primary danger-close" id="cerrarSimulacro" type="button">Entendido · cerrar</button>
+          </div>
+        </div>
+      </dialog>
+
       <section class="summary" aria-label="Resumen general">
         <article class="summary-card">
           <div class="summary-icon" aria-hidden="true">📋</div>
@@ -563,7 +621,7 @@
               <button class="secondary" id="guardarUmbral">Guardar</button>
             </div>
             <div class="notification-row">
-              <p id="estadoAvisos">Activa avisos del navegador para recibir una notificación al registrar una lectura en alerta.</p>
+              <p id="estadoAvisos">El simulacro visual y sonoro aparece al registrar una alerta. Activa avisos para recibir también una notificación de escritorio.</p>
               <button class="secondary" id="activarAvisos">🔔 Activar avisos</button>
             </div>
           </details>
@@ -653,6 +711,10 @@
     let muestrasLluvia = leerMuestrasLluvia();
     let modeloLluvia = leerModeloLluvia();
     let caracteristicasActuales = null;
+    let contextoAlarma = null;
+    let temporizadorAlarma = 0;
+    let vozAlarmaActiva = false;
+    let temporizadorVozAlarma = 0;
     const temperatura = document.querySelector("#temperatura");
     const zona = document.querySelector("#zona");
     const mensaje = document.querySelector("#mensaje");
@@ -939,6 +1001,186 @@
       }
     }
 
+    function detenerSonidoAlerta(silenciado = false) {
+      if (temporizadorAlarma) {
+        clearTimeout(temporizadorAlarma);
+        temporizadorAlarma = 0;
+      }
+      if (temporizadorVozAlarma) {
+        clearTimeout(temporizadorVozAlarma);
+        temporizadorVozAlarma = 0;
+      }
+      vozAlarmaActiva = false;
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      const contexto = contextoAlarma;
+      contextoAlarma = null;
+      if (contexto && contexto.state !== "closed") {
+        contexto.close().catch(error => console.error("No se pudo detener el sonido de alerta.", error));
+      }
+      $("#silenciarAlerta").disabled = true;
+      if (silenciado) $("#estadoSonidoAlerta").textContent = "Alarma silenciada.";
+    }
+
+    function elegirVozAlerta(sintesis) {
+      const voces = sintesis.getVoices();
+      const vocesEspanol = voces.filter(voz => /^es(?:-|$)/i.test(voz.lang));
+      const vozMasculina = vocesEspanol.find(voz =>
+        /pablo|jorge|diego|juan|carlos|enrique|antonio|miguel|andres|andrés|male|hombre|masculino/i.test(voz.name)
+      );
+      return vozMasculina || vocesEspanol[0] || null;
+    }
+
+    function iniciarVozAlerta(zonaLectura, valor, limite, estadoSonido, botonSilenciar) {
+      if (!("speechSynthesis" in window) ||
+          typeof window.SpeechSynthesisUtterance !== "function") return false;
+
+      const sintesis = window.speechSynthesis;
+      const textoVoz = `Simulacro de emergencia. Peligro. Temperatura alta en ${zonaLectura}. ` +
+        `Lectura ${Number(valor).toFixed(1)} grados Celsius. Límite ${limite.toFixed(1)} grados Celsius.`;
+      const finVoz = Date.now() + 12000;
+      vozAlarmaActiva = true;
+
+      const hablar = () => {
+        temporizadorVozAlarma = 0;
+        if (!vozAlarmaActiva || Date.now() >= finVoz) return;
+        try {
+          const voz = elegirVozAlerta(sintesis);
+          const mensajeVoz = new window.SpeechSynthesisUtterance(textoVoz);
+          mensajeVoz.lang = voz ? voz.lang : "es-PE";
+          if (voz) mensajeVoz.voice = voz;
+          mensajeVoz.pitch = 0.58;
+          mensajeVoz.rate = 0.88;
+          mensajeVoz.volume = 1;
+          mensajeVoz.onend = () => {
+            if (vozAlarmaActiva && Date.now() + 300 < finVoz) {
+              temporizadorVozAlarma = window.setTimeout(hablar, 300);
+            }
+          };
+          mensajeVoz.onerror = evento => {
+            if (!vozAlarmaActiva || evento.error === "canceled" || evento.error === "interrupted") return;
+            console.error("No se pudo reproducir la voz de alerta.", evento.error);
+            vozAlarmaActiva = false;
+            estadoSonido.textContent = contextoAlarma
+              ? "La alarma sonora continúa, pero la voz no está disponible."
+              : "El navegador no pudo reproducir la voz de alerta.";
+            botonSilenciar.disabled = !contextoAlarma;
+          };
+          sintesis.speak(mensajeVoz);
+        } catch (error) {
+          console.error("No se pudo iniciar la voz de alerta.", error);
+          vozAlarmaActiva = false;
+          estadoSonido.textContent = contextoAlarma
+            ? "La alarma sonora continúa, pero la voz no está disponible."
+            : "El navegador no pudo iniciar la voz de alerta.";
+          botonSilenciar.disabled = !contextoAlarma;
+        }
+      };
+
+      hablar();
+      return vozAlarmaActiva;
+    }
+
+    function reproducirSonidoAlerta(zonaLectura, valor) {
+      detenerSonidoAlerta();
+      const ContextoAudio = window.AudioContext || window.webkitAudioContext;
+      const estadoSonido = $("#estadoSonidoAlerta");
+      const botonSilenciar = $("#silenciarAlerta");
+      const vozDisponible = iniciarVozAlerta(zonaLectura, valor, umbral, estadoSonido, botonSilenciar);
+      const finAlarma = () => {
+        temporizadorAlarma = 0;
+        if (temporizadorVozAlarma) {
+          clearTimeout(temporizadorVozAlarma);
+          temporizadorVozAlarma = 0;
+        }
+        vozAlarmaActiva = false;
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        const contexto = contextoAlarma;
+        contextoAlarma = null;
+        if (contexto && contexto.state !== "closed") {
+          contexto.close().catch(error => console.error("No se pudo cerrar el audio de alerta.", error));
+        }
+        botonSilenciar.disabled = true;
+        estadoSonido.textContent = "Alarma finalizada tras 12 segundos. Puedes cerrar el simulacro.";
+      };
+
+      if (!ContextoAudio) {
+        estadoSonido.textContent = vozDisponible
+          ? "Aviso hablado activo durante 12 segundos. Puedes silenciarlo antes."
+          : "Este navegador no admite audio ni voz para la alarma.";
+        botonSilenciar.disabled = !vozDisponible;
+        if (vozDisponible) temporizadorAlarma = window.setTimeout(finAlarma, 12000);
+        return;
+      }
+
+      let contexto;
+      try {
+        contexto = new ContextoAudio();
+      } catch (error) {
+        console.error("No se pudo iniciar el audio de alerta.", error);
+        estadoSonido.textContent = vozDisponible
+          ? "Aviso hablado activo; el tono de alarma no está disponible."
+          : "No se pudo iniciar el sonido. Revisa la configuración de audio del navegador.";
+        botonSilenciar.disabled = !vozDisponible;
+        if (vozDisponible) temporizadorAlarma = window.setTimeout(finAlarma, 12000);
+        return;
+      }
+      contextoAlarma = contexto;
+      botonSilenciar.disabled = false;
+
+      const programarTonos = () => {
+        if (contextoAlarma !== contexto || contexto.state !== "running") return;
+        const inicio = contexto.currentTime + 0.05;
+        for (let indice = 0; indice < 24; indice++) {
+          const tiempo = inicio + indice * 0.48;
+          const oscilador = contexto.createOscillator();
+          const ganancia = contexto.createGain();
+          oscilador.type = "sine";
+          oscilador.frequency.setValueAtTime(indice % 2 ? 660 : 880, tiempo);
+          ganancia.gain.setValueAtTime(0.0001, tiempo);
+          ganancia.gain.exponentialRampToValueAtTime(0.42, tiempo + 0.02);
+          ganancia.gain.exponentialRampToValueAtTime(0.0001, tiempo + 0.24);
+          oscilador.connect(ganancia);
+          ganancia.connect(contexto.destination);
+          oscilador.onended = () => {
+            oscilador.disconnect();
+            ganancia.disconnect();
+          };
+          oscilador.start(tiempo);
+          oscilador.stop(tiempo + 0.25);
+        }
+        estadoSonido.textContent = vozDisponible
+          ? "Voz de peligro y alarma intensa activas durante 12 segundos."
+          : "Alarma intensa activa durante 12 segundos; voz no disponible en este navegador.";
+      };
+
+      if (contexto.state === "running") {
+        programarTonos();
+      } else {
+        contexto.resume().then(programarTonos).catch(error => {
+          console.error("El navegador bloqueó el sonido de alerta.", error);
+          if (contextoAlarma === contexto) {
+            contextoAlarma = null;
+            botonSilenciar.disabled = !vozAlarmaActiva;
+            estadoSonido.textContent = vozAlarmaActiva
+              ? "La voz de peligro sigue activa; el navegador bloqueó el tono de alarma."
+              : "El navegador bloqueó el audio. Revisa el volumen y los permisos del dispositivo.";
+            contexto.close().catch(errorCierre => console.error("No se pudo cerrar el audio bloqueado.", errorCierre));
+          }
+        });
+      }
+      temporizadorAlarma = window.setTimeout(finAlarma, 12000);
+    }
+
+    function mostrarSimulacroAlerta(zonaLectura, valor) {
+      $("#zonaSimulacro").textContent = `ZONA: ${zonaLectura.toUpperCase()}`;
+      $("#temperaturaSimulacro").textContent = `${Number(valor).toFixed(1)} °C`;
+      $("#limiteSimulacro").textContent = `Límite configurado: ${umbral.toFixed(1)} °C`;
+      const dialogo = $("#simulacroAlerta");
+      if (!dialogo.open) dialogo.showModal();
+      reproducirSonidoAlerta(zonaLectura, valor);
+      $("#cerrarSimulacro").focus();
+    }
+
     function registrar() {
       const texto = temperatura.value.trim();
       if (!texto) { mostrarMensaje("Escribe una temperatura para continuar.", true); temperatura.focus(); return; }
@@ -956,10 +1198,13 @@
         estado
       });
       guardar();
-      if (estado === "ALERTA") notificarAlerta(zona.value, valor);
       mostrarMensaje(`${zona.value}: lectura guardada · ${estado}`);
       temperatura.value = "";
       render();
+      if (estado === "ALERTA") {
+        notificarAlerta(zona.value, valor);
+        mostrarSimulacroAlerta(zona.value, valor);
+      }
     }
 
     function mostrarMensaje(texto, error = false) {
@@ -1558,6 +1803,9 @@
 
     $("#registrar").addEventListener("click", registrar);
     temperatura.addEventListener("keydown", event => { if (event.key === "Enter") registrar(); });
+    $("#silenciarAlerta").addEventListener("click", () => detenerSonidoAlerta(true));
+    $("#cerrarSimulacro").addEventListener("click", () => $("#simulacroAlerta").close());
+    $("#simulacroAlerta").addEventListener("close", () => detenerSonidoAlerta());
     $("#guardarUmbral").addEventListener("click", guardarUmbral);
     $("#exportar").addEventListener("click", exportarCSV);
     $("#exportarWord").addEventListener("click", exportarWord);

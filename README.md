@@ -71,11 +71,14 @@ o todo el historial, con lecturas, alertas, promedio y máxima; también compara
 promedio, máxima y cantidad de lecturas por zona. Los filtros por fecha usan la hora
 guardada en cada lectura.
 
-En **Configuración del límite** puedes activar notificaciones del navegador. Se pide
-permiso solo al pulsar el botón; después, se avisa cuando registres manualmente una
-lectura que supere el límite. No envía correos ni detecta nuevas mediciones por sí
-solo. Las notificaciones dependen del soporte del navegador y sus permisos (normalmente
-requieren HTTPS o localhost).
+Al registrar manualmente una lectura que alcanza el límite, aparece un simulacro visual
+de peligro con voz grave tipo robot (prioriza voces masculinas en español si están
+instaladas) y una alarma sonora intensa de hasta 12 segundos; puedes silenciarlas o
+cerrar el aviso antes. Es una simulación local y no está conectada a sensores físicos.
+En **Configuración del límite** también puedes activar notificaciones del navegador.
+Se pide permiso solo al pulsar el botón; no envía correos ni detecta nuevas mediciones
+por sí solo. Las notificaciones dependen del soporte y los permisos del navegador
+(normalmente requieren HTTPS o localhost).
 
 Toda la aplicación usa la imagen local `fondo-lluvia.jpg` como fondo; las tarjetas
 semitransparentes permiten verla y mantienen el texto legible. No necesita Internet
